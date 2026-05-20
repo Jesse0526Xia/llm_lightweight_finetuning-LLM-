@@ -1,0 +1,75 @@
+# ============================================================
+# Qwen2.5-7B-Instruct Specific Configuration
+# ============================================================
+# Tailored settings for Qwen2.5-7B-Instruct model
+
+model:
+  name: "Qwen/Qwen2.5-7B-Instruct"
+  quant: "nf4"
+  trust_remote_code: true
+  use_cache: false
+
+lora:
+  rank: 32
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  use_rslora: false
+  use_dora: false
+  loftq_config: null
+
+training:
+  learning_rate: 2.0e-4
+  epochs: 3
+  batch_size: 4
+  max_seq_len: 2048
+  warmup_ratio: 0.1
+  gradient_accumulation_steps: 4
+  logging_steps: 10
+  save_steps: 100
+  eval_steps: 100
+  lr_scheduler_type: "cosine"
+  optimizer: "paged_adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  gradient_checkpointing: true
+  group_by_length: true
+  dataset_text_field: "text"
+  seed: 42
+  resume_from_checkpoint: null
+
+output:
+  output_dir: "./outputs/adapters/qwen2.5-7b"
+  logging_dir: "./outputs/logs/qwen2.5-7b"
+  report_dir: "./outputs/reports/qwen2.5-7b"
+
+inference:
+  temperature: 0.7
+  top_p: 0.9
+  top_k: 50
+  max_new_tokens: 512
+  repetition_penalty: 1.1
+  do_sample: true
+
+data:
+  train_file: "./data/processed/train.jsonl"
+  val_file: "./data/processed/val.jsonl"
+  test_file: "./data/processed/test.jsonl"
+  format: "alpaca"
+
+logging:
+  level: "INFO"
+  log_to_file: true
+  log_dir: "./outputs/logs"
+  use_wandb: false
+  wandb_project: "llm-finetuning-qwen"
+  wandb_run_name: null

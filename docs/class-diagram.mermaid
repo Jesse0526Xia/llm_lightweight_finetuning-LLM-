@@ -1,0 +1,97 @@
+classDiagram
+    class DataLoader {
+        +load(path, format) List~Dict~
+        +detect_format(path) str
+    }
+    
+    class DataCleaner {
+        +deduplicate(data) List~Dict~
+        +filter_length(data, max_len) List~Dict~
+        +filter_empty(data) List~Dict~
+        +filter_sensitive(data) List~Dict~
+    }
+    
+    class DataFormatter {
+        +to_alpaca(data) List~Dict~
+        +to_sharegpt(data) List~Dict~
+        +apply_chat_template(data, model_name) List~Dict~
+    }
+    
+    class DataAnalyzer {
+        +analyze(data) DataStats
+        +plot_distribution(data) Figure
+    }
+    
+    class DataPipeline {
+        -loader: DataLoader
+        -cleaner: DataCleaner
+        -formatter: DataFormatter
+        -analyzer: DataAnalyzer
+        +process(input_path, output_path) DatasetSplit
+    }
+    
+    class QLoRATrainer {
+        -model: PreTrainedModel
+        -tokenizer: PreTrainedTokenizer
+        -config: TrainConfig
+        +train(train_data, val_data) TrainingResult
+        +save_adapter(output_dir)
+        +merge_and_export(output_dir, format)
+    }
+    
+    class HyperparamSearcher {
+        +grid_search(param_grid, train_fn)
+        +bayesian_search(param_space, train_fn)
+    }
+    
+    class ModelLoader {
+        +load_fp16(path) PreTrainedModel
+        +load_int8(path) PreTrainedModel
+        +load_int4(path) PreTrainedModel
+        +load_with_adapter(base, adapter) PreTrainedModel
+    }
+    
+    class ChatEngine {
+        -model: PreTrainedModel
+        -tokenizer: PreTrainedTokenizer
+        -history: List~Dict~
+        +chat(input, **kwargs) Generator
+        +multi_turn_chat(input, **kwargs) Generator
+        +clear_history()
+    }
+    
+    class Evaluator {
+        +calc_perplexity(model, data) float
+        +calc_rouge(preds, refs) Dict
+        +compare_models(base, finetuned, data) CompareReport
+    }
+    
+    class HumanReview {
+        +rate(sample, rubric) Rating
+        +batch_rate(samples) List~Rating~
+        +export_ratings(ratings, format) str
+    }
+    
+    class ConfigManager {
+        +load(config_path) Dict
+        +save(config, output_path)
+        +merge_with_cli(config, cli_args) Dict
+    }
+    
+    DataPipeline *-- DataLoader
+    DataPipeline *-- DataCleaner
+    DataPipeline *-- DataFormatter
+    DataPipeline *-- DataAnalyzer
+    
+    QLoRATrainer --> ModelLoader
+    ChatEngine --> ModelLoader
+    
+    class DomainAdapter {
+        <<interface>>
+        +preprocess(data) List~Dict~
+        +postprocess(output) str
+        +get_eval_prompts() List~Dict~
+    }
+    
+    DomainAdapter ..> DataPipeline
+    DomainAdapter ..> Evaluator

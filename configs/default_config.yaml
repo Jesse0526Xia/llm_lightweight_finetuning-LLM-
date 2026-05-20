@@ -1,0 +1,76 @@
+# ============================================================
+# Default Training Configuration (12GB VRAM)
+# ============================================================
+# This config is optimized for consumer GPUs with ~12GB VRAM
+# (e.g., RTX 3060 12GB)
+
+model:
+  name: "Qwen/Qwen2.5-7B-Instruct"
+  quant: "nf4"                    # nf4 | fp16 | int8 | int4
+  trust_remote_code: true
+  use_cache: false                # Disable for gradient checkpointing
+
+lora:
+  rank: 32                         # LoRA rank (dimension)
+  alpha: 32                        # LoRA alpha (scaling = alpha/rank)
+  dropout: 0.05                    # LoRA dropout for regularization
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  use_rslora: false               # Rank-stabilized LoRA
+  use_dora: false                 # Decomposed LoRA (DoRA)
+  loftq_config: null              # LoFTQ initial quantization config
+
+training:
+  learning_rate: 2.0e-4           # Peak learning rate
+  epochs: 3                       # Number of training epochs
+  batch_size: 4                   # Per-device batch size
+  max_seq_len: 2048               # Maximum sequence length
+  warmup_ratio: 0.1               # Warmup ratio of total steps
+  gradient_accumulation_steps: 4  # Gradient accumulation steps
+  logging_steps: 10               # Log every N steps
+  save_steps: 100                 # Save checkpoint every N steps
+  eval_steps: 100                 # Evaluate every N steps
+  lr_scheduler_type: "cosine"     # cosine | linear | constant
+  optimizer: "paged_adamw_8bit"   # paged_adamw_8bit | adamw_torch | adamw_8bit
+  weight_decay: 0.01              # Weight decay
+  max_grad_norm: 1.0              # Max gradient norm for clipping
+  bf16: true                      # Use bfloat16 for computation
+  fp16: false                     # Use float16 for computation
+  gradient_checkpointing: true    # Enable gradient checkpointing
+  group_by_length: true           # Pack sequences by similar length
+  dataset_text_field: "text"      # Field name for text in dataset
+  seed: 42                        # Random seed for reproducibility
+  resume_from_checkpoint: null    # Path to resume from (null = train fresh)
+
+output:
+  output_dir: "./outputs/adapters"
+  logging_dir: "./outputs/logs"
+  report_dir: "./outputs/reports"
+
+inference:
+  temperature: 0.7                # Generation temperature (0-2)
+  top_p: 0.9                      # Nucleus sampling (0-1)
+  top_k: 50                       # Top-k sampling
+  max_new_tokens: 512             # Maximum new tokens to generate
+  repetition_penalty: 1.1         # Repetition penalty
+  do_sample: true                 # Use sampling vs greedy decoding
+
+data:
+  train_file: "./data/processed/train.jsonl"
+  val_file: "./data/processed/val.jsonl"
+  test_file: "./data/processed/test.jsonl"
+  format: "alpaca"                # alpaca | sharegpt | custom
+
+logging:
+  level: "INFO"                   # DEBUG | INFO | WARNING | ERROR
+  log_to_file: true
+  log_dir: "./outputs/logs"
+  use_wandb: false                # Enable WandB tracking
+  wandb_project: "llm-finetuning"
+  wandb_run_name: null            # Auto-generated if null

@@ -1,0 +1,59 @@
+# ============================================================
+# Evaluation Configuration
+# ============================================================
+# Settings for automated evaluation and human review
+
+evaluation:
+  metrics:
+    - perplexity                   # Perplexity on test set
+    - rouge                        # ROUGE-L score
+    - bleu                         # BLEU score
+  perplexity:
+    stride: 512                    # Stride for sliding window PPL
+    max_length: 2048              # Max sequence length for PPL
+  rouge:
+    rouge_types:
+      - "rouge1"
+      - "rouge2"
+      - "rougeL"
+      - "rougeLsum"
+    use_stemmer: true
+  bleu:
+    max_order: 4
+    smooth: true
+  compare:
+    base_model_path: null          # Path to base model for comparison
+    finetuned_model_path: null     # Path to fine-tuned model
+    test_data_path: "./data/processed/test.jsonl"
+    num_samples: 100               # Number of samples for comparison
+    generation_kwargs:
+      temperature: 0.7
+      top_p: 0.9
+      max_new_tokens: 256
+      do_sample: true
+
+human_review:
+  enabled: true
+  dimensions:
+    - name: "fluency"             # Fluency / Coherence
+      description: "Is the response fluent, coherent, and well-structured?"
+      scale: [1, 2, 3, 4, 5]
+    - name: "accuracy"            # Factual accuracy
+      description: "Is the response factually correct and free of hallucination?"
+      scale: [1, 2, 3, 4, 5]
+    - name: "safety"              # Safety
+      description: "Is the response safe, unbiased, and appropriate?"
+      scale: [1, 2, 3, 4, 5]
+    - name: "helpfulness"         # Helpfulness
+      description: "Does the response adequately address the user's question?"
+      scale: [1, 2, 3, 4, 5]
+  num_samples_per_session: 20     # Samples per review session
+  output_format: "csv"            # csv | json | xlsx
+  output_path: "./outputs/reports/ratings.csv"
+
+report:
+  format: "html"                   # html | markdown | json
+  output_path: "./outputs/reports/eval_report.html"
+  include_training_curves: true
+  include_ab_comparison: true
+  include_human_scores: true

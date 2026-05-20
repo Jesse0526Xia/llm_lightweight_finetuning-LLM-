@@ -1,0 +1,203 @@
+flowchart TB
+    subgraph User["用户层 (User Layer)"]
+        User1[AI开发者]
+        User2[算法工程师]
+        User3[高校学生]
+    end
+
+    subgraph Demo["演示层 (Demo Layer)"]
+        Gradio[Gradio Web界面<br/>F006]
+    end
+
+    subgraph Inference["推理服务层 (Inference Layer)"]
+        ChatEngine[多轮对话引擎<br/>F008]
+        ModelLoader[量化模型加载器<br/>F004]
+    end
+
+    subgraph Training["训练层 (Training Layer)"]
+        QLoRATrainer[QLoRA微调核心<br/>F003]
+        Monitor[训练监控<br/>F007]
+        HyperSearch[超参搜索<br/>F010]
+    end
+
+    subgraph Data["数据层 (Data Layer)"]
+        DataLoader[多格式数据加载器<br/>F001]
+        DataCleaner[数据清洗引擎<br/>F001]
+        DataFormatter[指令格式转换<br/>F002]
+        DataAnalyzer[数据统计分析<br/>F009]
+    end
+
+    subgraph Eval["评估层 (Evaluation Layer)"]
+        Metrics[自动指标计算<br/>F005]
+        HumanReview[人工评分<br/>F011]
+        ReportGen[报告生成器<br/>F005]
+    end
+
+    subgraph Utils["工具层 (Utils Layer)"]
+        Config[配置管理]
+        Logger[日志工具]
+        ModelCard[Model Card生成]
+    end
+
+    User1 --> Gradio
+    User2 --> Gradio
+    User3 --> Gradio
+
+    Gradio --> ChatEngine
+    ChatEngine --> ModelLoader
+
+    DataLoader --> DataCleaner
+    DataCleaner --> DataFormatter
+    DataFormatter --> DataAnalyzer
+    DataAnalyzer --> QLoRATrainer
+
+    QLoRATrainer --> Monitor
+    QLoRATrainer --> HyperSearch
+    QLoRATrainer --> ModelLoader
+
+    Metrics --> ReportGen
+    HumanReview --> ReportGen
+
+    Config --> All[所有模块]
+    Logger --> All
+
+flowchart LR
+    subgraph Input["数据输入"]
+        RawJSON[JSON/JSONL/CSV]
+        SampleData[示例数据集]
+    end
+
+    subgraph Pipeline["数据处理流水线"]
+        direction TB
+        Load[加载器]
+        Clean[清洗]
+        Format[格式化]
+        Split[分割]
+        Analyze[分析]
+    end
+
+    subgraph Storage["数据存储"]
+        Train[Train集]
+        Val[Val集]
+        Test[Test集]
+    end
+
+    subgraph Training["模型训练"]
+        LoadModel[加载基座模型<br/>Qwen2.5-7B]
+        Quantize[4bit量化]
+        ApplyLoRA[应用LoRA适配器]
+        TrainLoop[训练循环]
+        SaveAdapter[保存Adapter]
+    end
+
+    subgraph Export["模型导出"]
+        Merge[合并Base+LoRA]
+        HFFormat[HF格式]
+        GGUFFormat[GGUF格式]
+    end
+
+    subgraph Inference["推理服务"]
+        LoadQuant[量化加载]
+        Chat[对话生成]
+    end
+
+    subgraph Evaluate["效果评估"]
+        CalcPPL[计算PPL]
+        CalcRouge[计算Rouge/BLEU]
+        GenReport[生成报告]
+    end
+
+    RawJSON --> Load
+    SampleData --> Load
+    Load --> Clean
+    Clean --> Format
+    Format --> Split
+    Split --> Train
+    Split --> Val
+    Split --> Test
+    Split --> Analyze
+
+    Train --> LoadModel
+    LoadModel --> Quantize
+    Quantize --> ApplyLoRA
+    ApplyLoRA --> TrainLoop
+    TrainLoop --> SaveAdapter
+
+    SaveAdapter --> Merge
+    Merge --> HFFormat
+    Merge --> GGUFFormat
+
+    HFFormat --> LoadQuant
+    GGUFFormat --> LoadQuant
+    LoadQuant --> Chat
+
+    Test --> CalcPPL
+    Chat --> CalcRouge
+    CalcPPL --> GenReport
+    CalcRouge --> GenReport
+
+sequenceDiagram
+    participant User as 用户
+    participant Scripts as 执行脚本
+    participant DataPipeline as DataPipeline
+    participant QLoRATrainer as QLoRATrainer
+    participant ModelLoader as ModelLoader
+    participant Evaluator as Evaluator
+    participant Gradio as Gradio界面
+
+    User->>Scripts: python 01_data_prepare.py --input raw_data.json
+    Scripts->>DataPipeline: process(raw_data)
+    DataPipeline->>DataLoader: load(input_path)
+    DataLoader-->>DataPipeline: raw_data List[Dict]
+    DataPipeline->>DataCleaner: deduplicate, filter_length, filter_empty
+    DataCleaner-->>DataPipeline: cleaned_data
+    DataPipeline->>DataFormatter: to_alpaca(cleaned_data)
+    DataPipeline->>DataPipeline: split(train/val/test=8:1:1)
+    DataPipeline-->>Scripts: DatasetSplit
+
+    User->>Scripts: python 03_finetune.py --config configs/qwen2.5_7b.yaml
+    Scripts->>QLoRATrainer: __init__(config)
+    QLoRATrainer->>ModelLoader: load_with_quantization(model_id, nf4=True)
+    ModelLoader-->>QLoRATrainer: quantized_model
+    QLoRATrainer->>QLoRATrainer: apply_lora_adapter(config.lora)
+    QLoRATrainer->>QLoRATrainer: train_loop(train_data, val_data)
+    QLoRATrainer-->>Scripts: training_result
+
+    User->>Scripts: python 04_merge_adapter.py --adapter outputs/adapter
+    Scripts->>QLoRATrainer: merge_and_export(output_dir, "hf")
+    QLoRATrainer-->>Scripts: merged_model_path
+
+    User->>Scripts: python 05_evaluate.py --model merged_model --test data/processed/test.jsonl
+    Scripts->>Evaluator: compare_models(base, finetuned, test_data)
+    Evaluator-->>Scripts: eval_report
+    Scripts->>Evaluator: generate_report(eval_report)
+    Evaluator-->>Scripts: report_html
+
+    User->>Scripts: python 07_gradio_demo.py --model merged_model
+    Scripts->>ModelLoader: load_with_adapter(base, adapter)
+    ModelLoader-->>Gradio: model, tokenizer
+    Gradio->>Gradio: 启动Web服务
+    User->>Gradio: 输入问题
+    Gradio->>ChatEngine: chat(user_input)
+    ChatEngine-->>Gradio: stream_response
+    Gradio-->>User: 展示回复
+
+sequenceDiagram
+    participant User as 用户
+    participant Gradio as Gradio界面
+    participant ChatEngine as ChatEngine
+    participant Model as 量化模型
+    participant Tokenizer as Tokenizer
+
+    User->>Gradio: 输入问题 + 设置参数(temperature/top_p)
+    Gradio->>ChatEngine: chat(question, temperature, top_p)
+    ChatEngine->>Tokenizer: apply_chat_template(history + new_input)
+    Tokenizer-->>ChatEngine: input_ids, attention_mask
+    ChatEngine->>Model: generate(input_ids, **gen_kwargs)
+    loop 流式生成
+        Model-->>ChatEngine: token
+        ChatEngine-->>Gradio: token (SSE)
+        Gradio-->>User: 实时显示
+    end
+    ChatEngine->>ChatEngine: 更新history
+    ChatEngine-->>Gradio: complete_response

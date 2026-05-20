@@ -1,0 +1,39 @@
+# Core deep learning framework
+torch>=2.1.0
+torchvision>=0.16.0
+
+# Transformer & PEFT
+transformers>=4.40.0
+peft>=0.10.0
+accelerate>=0.28.0
+
+# Quantization support
+bitsandbytes>=0.41.0
+scipy>=1.11.0
+
+# Unsloth (training acceleration)
+unsloth @ git+https://github.com/unslothai/unsloth.git
+unsloth_zoo>=0.0.1
+
+# Data processing
+datasets>=2.16.0
+pandas>=2.1.0
+numpy>=1.24.0
+pyarrow>=14.0.0
+
+# Evaluation metrics
+rouge-score>=0.1.2
+sacrebleu>=2.0.0
+nltk>=3.8.0
+langdetect>=1.0.9
+
+# Gradio UI
+gradio>=4.19.0
+
+# Config & logging
+pyyaml>=6.0
+python-dotenv>=1.0.0
+loguru>=0.7.0
+
+# Optional: GGUF support
+gguf>=0.1.0
